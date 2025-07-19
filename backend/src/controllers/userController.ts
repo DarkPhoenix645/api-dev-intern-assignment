@@ -14,13 +14,21 @@ import { JwtPayload } from '@custom-types/JwtPayload';
 import { ServerError, UserError } from '@custom-types/errorResponses';
 import SuccessResponse from '@custom-types/successResponses';
 
-import { RequestWithUser } from '@middleware/requireAuth';
+import { RequestWithUserData } from '@middleware/requireAuth';
 import successHandler from '@middleware/successHandler';
 
 import Session from '@models/Session';
 import User, { IUser } from '@models/User';
 
-import { JwtType, createJwtToken, createRefreshToken, genSendOTPEmail, setCookies, verifyToken } from '@utils/helpers';
+import {
+  JwtType,
+  createJwtToken,
+  createRefreshToken,
+  createUserSession,
+  genSendOTPEmail,
+  setCookies,
+  verifyToken,
+} from '@utils/helpers';
 import logger from '@utils/logger';
 
 const WS_TICKET_SECRET = process.env.WS_TICKET_SECRET || 'ws-ticket-secret';
@@ -96,21 +104,10 @@ const loginUser = async (req: Request, res: Response, next: NextFunction) => {
       hash: user.password,
     };
 
-    // Generate a secure random sessionId
-    const sessionId = crypto.randomBytes(16).toString('hex');
-    // Save session to DB
-    await Session.create({
-      sessionId,
-      country: 'IN',
-      pages: [],
-      lastActive: new Date(),
-      startedAt: new Date(),
-      metadata: { userId: user._id },
-    });
-
+    const sessionId = await createUserSession(req, user);
     const jwtToken = createJwtToken(payload);
     const refreshToken = createRefreshToken(payload);
-    setCookies(jwtToken, refreshToken, res, sessionId);
+    setCookies(jwtToken, refreshToken, sessionId, res);
 
     logger.info.USER_REQ(`User logged in successfully: ${email}`);
     successHandler(new SuccessResponse('Login successful', '200'), res, {
@@ -171,6 +168,8 @@ const processOTPLogin = async (req: Request, res: Response, next: NextFunction) 
     user.otpExpires = 0;
     await user.save();
 
+    const sessionId = await createUserSession(req, user);
+
     // Generate tokens
     const payload: JwtPayload = {
       id: user._id as string,
@@ -180,7 +179,7 @@ const processOTPLogin = async (req: Request, res: Response, next: NextFunction) 
 
     const jwtToken = createJwtToken(payload);
     const refreshToken = createRefreshToken(payload);
-    setCookies(jwtToken, refreshToken, res);
+    setCookies(jwtToken, refreshToken, sessionId, res);
 
     logger.info.USER_REQ(`OTP login successful for ${email}`);
 
@@ -275,9 +274,11 @@ const refreshTokenHandler = async (req: Request, res: Response, next: NextFuncti
         email: decoded.email,
         hash: decoded.hash,
       };
-      const newJwtToken = createJwtToken(payload);
-      const newRefreshToken = createRefreshToken(payload);
-      setCookies(newJwtToken, newRefreshToken, res);
+      const jwtToken = createJwtToken(payload);
+      const refreshToken = createRefreshToken(payload);
+      const sessionId = await createUserSession(req, user);
+
+      setCookies(jwtToken, refreshToken, sessionId, res);
 
       logger.info.USER_REQ(`Refresh token successful for user: ${decoded.email}`);
 
@@ -292,26 +293,26 @@ const refreshTokenHandler = async (req: Request, res: Response, next: NextFuncti
   }
 };
 
-const logoutUser = async (req: Request, res: Response) => {
-  res.clearCookie('jwt', { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production' });
-  res.clearCookie('refreshToken', {
-    httpOnly: true,
-    sameSite: 'strict',
-    secure: process.env.NODE_ENV === 'production',
-  });
-  return res.status(200).json({ message: 'Logged out successfully' });
-};
-
-const getCurrentUser = async (req: RequestWithUser, res: Response) => {
-  if (!req.userObj) {
-    return res.status(401).json({ message: 'Not authenticated' });
+const logoutUser = async (req: RequestWithUserData, res: Response) => {
+  const session = req.session;
+  if (session) {
+    session.endedAt = new Date();
+    await session.save();
   }
-  const user = req.userObj;
-  const redactedUser = redactUser(user);
-  return res.status(200).json(redactedUser);
+
+  res.clearCookie('jwtToken');
+  res.clearCookie('refreshToken');
+  res.clearCookie('sessionId');
+  successHandler(new SuccessResponse('Logged out successfully', '200'), res);
 };
 
-const genWSTicket = async (req: RequestWithUser, res: Response, next: NextFunction) => {
+const getCurrentUser = async (req: RequestWithUserData, res: Response) => {
+  const user = req.userObj as IUser;
+  const redactedUser = redactUser(user);
+  successHandler(new SuccessResponse('Successfully fetched user', '200'), res, { redactedUser });
+};
+
+const genWSTicket = async (req: RequestWithUserData, res: Response, next: NextFunction) => {
   if (!req.userObj) {
     return next(new UserError('Not authenticated', '401'));
   }

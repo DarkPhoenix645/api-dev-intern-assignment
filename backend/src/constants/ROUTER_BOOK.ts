@@ -15,6 +15,7 @@ const ROUTER_BOOK = {
     POST_EVENT: { method: 'POST', path: '/api/events' },
     GET_SUMMARY: { method: 'GET', path: '/api/analytics/summary' },
     GET_SESSIONS: { method: 'GET', path: '/api/analytics/sessions' },
+    HEARTBEAT: { method: 'POST', path: '/api/heartbeat' },
   },
 };
 

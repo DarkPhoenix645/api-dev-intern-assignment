@@ -1,19 +1,15 @@
 import { Router as WSRouter } from 'websocket-express';
+
 import WEBSOCKET_EVENTS from '@constants/WEBSOCKET_EVENTS';
+
+import { requestDetailedStats, setupWSController, trackDashboardAction } from '@controllers/wsController';
+
 import type { ClientToServerEvent, ServerToClientEvent } from '@custom-types/DTOs/wsEvents.dto';
-import {
-  requestDetailedStats,
-  trackDashboardAction,
-  setupWSController,
-  broadcastAlert,
-} from '@controllers/wsController';
-import { AlertLevel } from '@custom-types/eventTypes';
-import jwt from 'jsonwebtoken';
 import type { JwtPayload as MyJwtPayload } from '@custom-types/JwtPayload';
-import { verifyToken, JwtType } from '@utils/helpers';
-import { wsSuccess, wsError } from '@utils/wsResponse';
+
+import { JwtType, verifyToken } from '@utils/helpers';
 import logger from '@utils/logger';
-import { EventType } from '@custom-types/logger';
+import { wsError, wsSuccess } from '@utils/wsResponse';
 
 const WS_TICKET_SECRET = process.env.WS_TICKET_SECRET || 'ws-ticket-secret';
 

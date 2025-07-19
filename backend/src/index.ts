@@ -1,17 +1,21 @@
-import { WebSocketExpress } from 'websocket-express';
 import cookieParser from 'cookie-parser';
-import mongoose from 'mongoose';
 import cors from 'cors';
-import { Request, Response } from 'express';
-
 import { configDotenv } from 'dotenv';
-configDotenv();
+import { Request, Response } from 'express';
+import mongoose from 'mongoose';
+import { WebSocketExpress } from 'websocket-express';
+
+import { UserError } from '@custom-types/errorResponses';
 
 import errorHandler from '@middleware/errorHandler';
+
 import userRouter from '@routes/userRoutes';
 import wsRouter from '@routes/wsRoutes';
-import logger from '@utils/logger';
+
 import { ensureTimeSeriesCollections } from '@utils/dbSetup';
+import logger from '@utils/logger';
+
+configDotenv();
 
 const app = new WebSocketExpress();
 const port = process.env.PORT || 8080;
@@ -42,6 +46,14 @@ if (ENV == 'production') {
 
 app.use(cookieParser());
 app.use(WebSocketExpress.json());
+app.use((err: any, req: Request, res: Response, next: Function) => {
+  if (err instanceof SyntaxError && 'body' in err) {
+    logger.info.USER_ERR(`Malformed JSON in request body: ${JSON.stringify(err, null, 2)}`);
+    next(new UserError('Malformed JSON in the request body'));
+  } else {
+    next(err);
+  }
+});
 
 app.get('/api', async (req: Request, res: Response) => {
   res.send('Hello World!');

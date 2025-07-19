@@ -1,8 +1,14 @@
+import crypto from 'crypto';
 import { CookieOptions, Response } from 'express';
+import { Request } from 'express';
+import geoip from 'geoip-lite';
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
 
 import { JwtPayload } from '@custom-types/JwtPayload';
+
+import Session from '@models/Session';
+import { IUser } from '@models/User';
 
 import logger from './logger';
 
@@ -60,7 +66,7 @@ function verifyToken(token: string, type: JwtType): JwtPayload {
 
 async function genSendOTPEmail(user, length: number = 6) {
   try {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     let otp = '';
     for (let i = 0; i < length; i++) {
       otp += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -94,26 +100,53 @@ async function genSendOTPEmail(user, length: number = 6) {
   }
 }
 
-function setCookies(
-  cookies: Record<string, string>,
-  res: Response,
-  options?: {
-    httpOnly?: boolean;
-    secure?: boolean;
-    sameSite?: boolean | 'lax' | 'strict' | 'none';
-    maxAge?: number;
-  },
-) {
+function setCookies(jwtToken: string, refreshToken: string, sessionId: string, res: Response) {
   const isProd = process.env.NODE_ENV === 'production';
-  const defaultOptions = {
+
+  res.cookie('jwtToken', jwtToken, {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? 'none' : 'lax',
-  };
+    maxAge: JWT_EXPIRES_IN,
+  });
 
-  for (const [key, value] of Object.entries(cookies)) {
-    res.cookie(key, value, { ...defaultOptions, ...options } as CookieOptions);
-  }
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    maxAge: REFRESH_TOKEN_EXPIRES_IN,
+  });
+
+  res.cookie('sessionId', sessionId, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    // maxAge is omitted so this becomes a session cookie
+  });
+}
+
+async function createUserSession(req: Request, user: IUser) {
+  const sessionId = crypto.randomBytes(16).toString('hex');
+  const country = getCountryFromRequest(req);
+
+  await Session.create({
+    sessionId,
+    country,
+    pages: [],
+    lastActive: new Date(),
+    startedAt: new Date(),
+    metadata: { userId: user._id },
+  });
+
+  return sessionId;
+}
+
+function getCountryFromRequest(req: Request): string {
+  const xff = req.headers['x-forwarded-for'];
+  const ip = (typeof xff === 'string' ? xff.split(',')[0] : undefined) || req.socket?.remoteAddress || '';
+
+  const geo = ip ? geoip.lookup(ip) : null;
+  return geo && geo.country ? geo.country : 'IN'; // fallback to 'IN'
 }
 
 export {
@@ -125,4 +158,5 @@ export {
   JWT_EXPIRES_IN,
   REFRESH_TOKEN_EXPIRES_IN,
   JwtType,
+  createUserSession,
 };

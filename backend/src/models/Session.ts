@@ -27,11 +27,6 @@ const sessionSchema = new mongoose.Schema<ISession>(
     metadata: { type: mongoose.Schema.Types.Mixed },
   },
   {
-    timeseries: {
-      timeField: 'lastActive',
-      metaField: 'sessionId',
-      granularity: 'seconds',
-    },
     collection: 'sessions',
   },
 );

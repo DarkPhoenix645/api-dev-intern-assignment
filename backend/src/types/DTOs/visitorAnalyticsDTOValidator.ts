@@ -10,3 +10,17 @@ export const VisitorEventDTOValidator = z.object({
   country: z.string(),
   metadata: z.record(z.string(), z.any()).optional(),
 });
+
+export const AnalyticsSummaryDTOValidator = z.object({
+  totalActive: z.number(),
+  totalToday: z.number(),
+  pagesVisited: z.record(z.string(), z.number()),
+});
+
+export const SessionInfoDTOValidator = z.object({
+  sessionId: z.string(),
+  journey: z.array(z.string()),
+  currentPage: z.string(),
+  duration: z.number(),
+  country: z.string(),
+});
