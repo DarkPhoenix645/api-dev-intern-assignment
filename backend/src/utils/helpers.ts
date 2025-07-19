@@ -1,0 +1,128 @@
+import { CookieOptions, Response } from 'express';
+import jwt from 'jsonwebtoken';
+import nodemailer from 'nodemailer';
+
+import { JwtPayload } from '@custom-types/JwtPayload';
+
+import logger from './logger';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'changeme';
+const REFRESH_SECRET = process.env.REFRESH_SECRET || 'changeme';
+const WS_TICKET_SECRET = process.env.WS_TICKET_SECRET || 'ws-ticket-secret';
+
+// Session JWT is valid for one day
+const JWT_EXPIRES_IN = (Number(process.env.JWT_EXPIRES_IN_DAYS) || 1) * 24 * 60 * 60 * 1000;
+
+// Session Refresh JWT is valid for 14 days
+const REFRESH_TOKEN_EXPIRES_IN = (Number(process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS) || 14) * 24 * 60 * 60 * 1000;
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER,
+    pass: process.env.GOOGLE_APP_PASSWORD,
+  },
+});
+
+function createJwtToken(payload: JwtPayload): string {
+  return jwt.sign(payload, JWT_SECRET as string, { expiresIn: JWT_EXPIRES_IN });
+}
+
+function createRefreshToken(payload: JwtPayload): string {
+  return jwt.sign(payload, REFRESH_SECRET as string, {
+    expiresIn: REFRESH_TOKEN_EXPIRES_IN,
+  });
+}
+
+enum JwtType {
+  SESSION = 'SESSION',
+  REFRESH = 'REFRESH',
+  WS_TICKET = 'WS_TICKET',
+}
+
+function verifyToken(token: string, type: JwtType): JwtPayload {
+  let secret: string;
+  switch (type) {
+    case JwtType.SESSION:
+      secret = JWT_SECRET;
+      break;
+    case JwtType.REFRESH:
+      secret = REFRESH_SECRET;
+      break;
+    case JwtType.WS_TICKET:
+      secret = WS_TICKET_SECRET;
+      break;
+    default:
+      throw new Error('Invalid JWT type');
+  }
+  return jwt.verify(token, secret) as JwtPayload;
+}
+
+async function genSendOTPEmail(user, length: number = 6) {
+  try {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let otp = '';
+    for (let i = 0; i < length; i++) {
+      otp += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+
+    const otpExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+    user.otp = otp;
+    user.otpExpires = otpExpires;
+    await user.save();
+
+    // Email template
+    const mailOptions = {
+      from: process.env.GMAIL_USER,
+      to: user.email,
+      subject: 'Your OTP Code',
+      html: `
+          <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto;">
+            <h2>Verify your email address</h2>
+            <p>You need to verify your email address to continue. Enter the following code to continue your action:</p>
+            <h1 style="letter-spacing: 2px;">${otp}</h1>
+            <p style="color: #888; font-size: 0.9em;">This code will expire in 10 minutes.</p>
+          </div>
+        `,
+    };
+
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    logger.error.SERVER_ERR('Email could not be sent', { error });
+    throw error;
+  }
+}
+
+function setCookies(
+  cookies: Record<string, string>,
+  res: Response,
+  options?: {
+    httpOnly?: boolean;
+    secure?: boolean;
+    sameSite?: boolean | 'lax' | 'strict' | 'none';
+    maxAge?: number;
+  },
+) {
+  const isProd = process.env.NODE_ENV === 'production';
+  const defaultOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+  };
+
+  for (const [key, value] of Object.entries(cookies)) {
+    res.cookie(key, value, { ...defaultOptions, ...options } as CookieOptions);
+  }
+}
+
+export {
+  createJwtToken,
+  createRefreshToken,
+  verifyToken,
+  genSendOTPEmail,
+  setCookies,
+  JWT_EXPIRES_IN,
+  REFRESH_TOKEN_EXPIRES_IN,
+  JwtType,
+};
