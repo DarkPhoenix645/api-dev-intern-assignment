@@ -82,53 +82,57 @@ NEXT_PUBLIC_WS_URL=<your_ws_url>
 
 #### Auth Endpoints
 
-| Method | Path                     | Description                        |
-| ------ | ------------------------ | ---------------------------------- |
-| POST   | /api/auth/register       | Register a new user                |
-| GET    | /api/auth/me             | Get current user info (auth check) |
-| POST   | /api/auth/login          | Login with email/password          |
-| POST   | /api/auth/logout         | Logout and close session           |
-| POST   | /api/auth/gen-otp        | Generate OTP for login             |
-| POST   | /api/auth/login-otp      | Login using OTP                    |
-| POST   | /api/auth/gen-reset-otp  | Generate OTP for password reset    |
-| POST   | /api/auth/reset-password | Reset password using OTP           |
-| POST   | /api/auth/refresh        | Refresh JWT using refresh token    |
-| POST   | /api/auth/gen-ws-ticket  | Generate WebSocket ticket          |
-| POST   | /api/heartbeat           | Send session heartbeat             |
+| Method | Path                       | Description                        |
+| ------ | -------------------------- | ---------------------------------- |
+| POST   | `/api/auth/register`       | Register a new user                |
+| GET    | `/api/auth/me`             | Get current user info (auth check) |
+| POST   | `/api/auth/login`          | Login with email/password          |
+| POST   | `/api/auth/logout`         | Logout and close session           |
+| POST   | `/api/auth/gen-otp`        | Generate OTP for login             |
+| POST   | `/api/auth/login-otp`      | Login using OTP                    |
+| POST   | `/api/auth/gen-reset-otp`  | Generate OTP for password reset    |
+| POST   | `/api/auth/reset-password` | Reset password using OTP           |
+| POST   | `/api/auth/refresh`        | Refresh JWT using refresh token    |
+| POST   | `/api/auth/gen-ws-ticket`  | Generate WebSocket ticket          |
+| POST   | `/api/heartbeat`           | Send session heartbeat             |
 
 #### Visitor Analytics
 
-| Method | Path                    | Description           |
-| ------ | ----------------------- | --------------------- |
-| POST   | /api/events             | Post a visitor event  |
-| GET    | /api/analytics/summary  | Get analytics summary |
-| GET    | /api/analytics/sessions | Get session analytics |
+| Method | Path                      | Description           |
+| ------ | ------------------------- | --------------------- |
+| POST   | `/api/events`             | Post a visitor event  |
+| GET    | `/api/analytics/summary`  | Get analytics summary |
+| GET    | `/api/analytics/sessions` | Get session analytics |
 
 ### WebSocket API
 
 #### WebSocket Paths
 
-| Path                | Description                       |
-| ------------------- | --------------------------------- |
-| /ws/analytics       | Analytics real-time updates       |
-| /ws/dashboard-usage | Dashboard usage real-time updates |
+| Path                  | Description                       |
+| --------------------- | --------------------------------- |
+| `/ws/analytics`       | Analytics real-time updates       |
+| `/ws/dashboard-usage` | Dashboard usage real-time updates |
 
 #### WebSocket Events
 
 **Server → Client Events**
 
-- `initial_data`: Initial data sent on connection
-- `visitor_update`: Real-time visitor analytics update
-- `user_connected`: Notification when a user connects
-- `user_disconnected`: Notification when a user disconnects
-- `session_activity`: Session activity update
-- `alert`: General alerts
+| Event               | Description                          |
+| ------------------- | ------------------------------------ |
+| `initial_data`      | Initial data sent on connection      |
+| `visitor_update`    | Real-time visitor analytics update   |
+| `user_connected`    | Notification when a user connects    |
+| `user_disconnected` | Notification when a user disconnects |
+| `session_activity`  | Session activity update              |
+| `alert`             | General alerts                       |
 
 **Client → Server Events**
 
-- `request_detailed_stats`: Request detailed analytics stats
-- `track_dashboard_action`: Track a dashboard action
-- `request_dashboard_stats`: Request dashboard stats
+| Event                     | Description                      |
+| ------------------------- | -------------------------------- |
+| `request_detailed_stats`  | Request detailed analytics stats |
+| `track_dashboard_action`  | Track a dashboard action         |
+| `request_dashboard_stats` | Request dashboard stats          |
 
 ## Folder Structure
 
