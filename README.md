@@ -1,60 +1,80 @@
-# Nilanjan Mitra's Submission
+# API Intern Assignment
 
-## 🚀 Deployed Application Links
+This project is a full-stack web application featuring a robust authentication system, real-time analytics, and efficient data management. It is built with a modern tech stack, including a Node.js backend and a Next.js frontend.
 
-- **Frontend (Vercel):** [Deployed Frontend](https://intern-assignment-lemon.vercel.app/)
-- **Backend (Render):** [Deployed Backend](https://intern-assignment-api.onrender.com)
-- **Postman Workspace:** [Workspace Link](https://app.getpostman.com/join-team?invite_code=36036a73f061cd8070a859fc1abad9c7c48da7072ed13c666e9075beb55ce7b0&target_code=db6c903709a87f1e94a85c5e574ab22c)
+## Table of Contents
+
+- Project Overview
+- Features
+  - Backend
+  - Frontend
+- Environment Variables
+  - Backend `.env` Example
+  - Frontend `.env` Example
+- Getting Started
+- Project Structure
 
 ## Project Overview
 
-A modern, full-stack application for managing personal notes and bookmarks. Features include:
+The application provides a secure authentication system using JWTs, real-time session analytics, and efficient data storage and archiving. It is designed for extensibility and security, with a focus on developer experience and maintainability.
 
-- Save, search, and filter notes with tags and markdown support
-- Save bookmarks with URL, title, and description (auto-fetches metadata)
-- Auto-fetch bookmark title/description from URL using OpenGraph
-- User authentication (JWT, cookies)
-- OTP authentication and forgot password
-- File uploads within notes
-- Favorite Notes and Bookmarks
-- Responsive and clean UI
+## Features
 
-## Tech Stack
+### Backend
 
-- **Backend:** Node.js, Express, MongoDB (Mongoose)
-- **Frontend:** Next.js (React), Tailwind CSS, shadcn/ui, Framer Motion
-- **Other:** JWT Auth, Cloudinary (file uploads), Open Graph Scraper (bookmark metadata)
+- **Complete JWT Auth Stack**
 
-## Setup Instructions
+  - **Signed JWTs**: All protected routes require a valid, signed JWT for access.
+  - **Refresh Tokens**: Users receive refresh tokens for seamless session renewal, improving user experience.
+  - **Session Management**: Each user session is tracked for analytics, including login/logout times and activity.
+  - **IP-based Country Detection**: On session creation, the backend detects the user's country based on their IP and stores this in the session info.
+  - **Secure WebSocket Communication**: Authenticated users receive a WS ticket (derived from their JWT) to initiate secure WebSocket connections.
 
-### Prerequisites
+- **Auto Session Close**
 
-- [Bun](https://bun.sh/) (v1.0+)
-- Node.js (for some dev tools)
-- MongoDB Atlas or local MongoDB instance
-- (Optional) Cloudinary account for file uploads
+  - Sessions are automatically closed when:
+    - The user logs out.
+    - The session exceeds the idle timeout (30 minutes).
+      - The frontend sends a heartbeat to the backend every 10 minutes to keep the session alive.
+      - If no heartbeat or visitor event is received within the cutoff time, a cron job (running every 5 minutes) marks the session as closed.
+      - The effective session length is the idle cutoff time plus the cron job interval.
 
-### 1. Clone the Repository
+- **Time Series Collections**
 
-```sh
-git clone <repo-url>
-cd intern-assignment
-```
+  - Visitor events and dashboard actions are stored in time series collections for efficient querying and analytics.
 
-### 2. Backend Setup
+- **Data Archiving**
 
-```sh
-cd backend
-bun install
-# Copy and edit .env
-cp .env.example .env
-# Build and start (dev mode)
-bun run dev
-# Or build for production
-bun run build && bun run start
-```
+  - Analytics data older than 6 months is automatically archived to optimize storage and performance.
 
-#### Sample .env (backend/.env.example)
+- **DTO Validation with Zod**
+  - All incoming data for both HTTP and WebSocket endpoints is validated using Zod schemas, ensuring type safety and data integrity.
+
+### Frontend
+
+- **Authentication Flows**
+
+  - User registration, login, and logout with JWT and refresh token handling.
+  - Automatic token refresh for seamless user experience.
+
+- **Session Heartbeat**
+
+  - The frontend sends periodic heartbeats to the backend to keep the session active and prevent auto-logout due to inactivity.
+
+- **WebSocket Integration**
+
+  - Authenticated WebSocket connections using WS tickets for secure real-time features.
+
+- **Dashboard and Analytics**
+
+  - Real-time and historical analytics dashboards powered by efficient backend queries.
+
+- **Form Validation**
+  - All forms use Zod-based validation for consistent and reliable user input handling.
+
+## Environment Variables
+
+### Backend `.env` Example
 
 ```
 NODE_ENV=development
@@ -71,31 +91,14 @@ CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 MONGODB_USERNAME=your_mongodb_username
 MONGODB_PASSWORD=your_mongodb_password
 MONGODB_HOST=your_mongodb_connection_string
-
-MONGODB_ATLAS_PROJECT_ID=your_mongodb_atlas_project_id
-MONGODB_ATLAS_CLUSTER=your_mongodb_atlas_cluster
-MONGODB_ATLAS_PUBLIC_KEY=your_mongodb_atlas_public_key
-MONGODB_ATLAS_PRIAVTE_KEY=your_mongodb_atlas_private_key
-MONGODB_ATLAS_SERVICE_ACC_CLIENT_ID=your_mongodb_atlas_service_account_client_id
-MONGODB_ATLAS_SERVICE_ACC_CLIENT_SECRET=your_mongodb_atlas_service_account_client_secret
 ```
 
-### 3. Frontend Setup
-
-```sh
-cd ../frontend
-bun install
-# Copy and edit .env
-cp .env.example .env
-# Start dev server
-bun run dev
-```
-
-#### Sample .env (frontend/.env.example)
+### Frontend `.env` Example
 
 ```
-# API root for backend
-API_URL=https://your-backend-url.com
+# API and WS root for backend
+NEXT_PUBLIC_API_URL=<your_backend_url>
+NEXT_PUBLIC_WS_URL=<your_ws_url>
 ```
 
 ## API Documentation (Backend)
