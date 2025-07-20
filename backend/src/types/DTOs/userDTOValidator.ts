@@ -1,3 +1,4 @@
+import { X } from 'node_modules/@faker-js/faker/dist/airline-CLphikKp.cjs';
 import z from 'zod';
 
 const nameLength = 1;
@@ -20,6 +21,7 @@ const UserRegisterDTOValidator = z.object({
     .string({ error: stringMessage })
     .min(minPassLength, minPasswordMessage)
     .max(maxPassLength, maxPasswordMessage),
+  authLevel: z.number(),
 });
 
 const UserAuthDTOValidator = z.object({

@@ -40,8 +40,8 @@ const postVisitorEvent = async (req: RequestWithUserData, res: Response, next: N
     const sessionId = req.sessionId;
     const session = req.session as ISession;
 
-    // Fallback to country defined in the session if not specified in the request
-    country = country ? country : (req.session?.country as string);
+    // Fallback to country defined in the session if not specified in the request, otherwise 'IN'
+    country = country || (req.session?.country as string) || 'IN';
     const event = await VisitorEvent.create({
       type,
       page,
@@ -51,9 +51,7 @@ const postVisitorEvent = async (req: RequestWithUserData, res: Response, next: N
       metadata,
     });
 
-    if (!session.pages.includes(page)) {
-      session.pages.push(page);
-    }
+    session.pages.push(page);
     session.lastActive = new Date(timestamp);
     if (type === 'session_end') session.endedAt = new Date(timestamp);
     await session.save();

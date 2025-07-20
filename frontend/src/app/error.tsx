@@ -2,13 +2,14 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ServerCrash } from "lucide-react";
+import { API_ROOT } from "@/lib/api";
 
 export default function Error({ reset }: { reset: () => void }) {
   const [backendDown, setBackendDown] = useState(false);
 
   useEffect(() => {
     // Health check to backend /api endpoint
-    fetch("/api", { method: "GET" })
+    fetch(`${API_ROOT}/api`, { method: "GET" })
       .then((res) => {
         if (!res.ok) {
           setBackendDown(true);

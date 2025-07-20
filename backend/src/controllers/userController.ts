@@ -45,7 +45,7 @@ const registerUser = async (req: Request, res: Response, next: NextFunction) => 
     return next(new UserError(validation.error.message));
   }
 
-  const { name, email, password } = validation.data;
+  const { name, email, password, authLevel } = validation.data;
   logger.info.USER_REQ(`Creating a new user: ${name} (${email})`);
 
   try {
@@ -61,6 +61,7 @@ const registerUser = async (req: Request, res: Response, next: NextFunction) => 
       name,
       email,
       password: hashedPassword,
+      authLevel,
     });
 
     await newUser.save();

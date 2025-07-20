@@ -12,6 +12,7 @@ interface RegisterDTO {
   name: string;
   email: string;
   phoneNumber: string;
+  authLevel: number;
 }
 
 interface ResetPassDTO {

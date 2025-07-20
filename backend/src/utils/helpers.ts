@@ -118,7 +118,7 @@ function setCookies(jwtToken: string, refreshToken: string, sessionId: string, r
   });
 
   res.cookie('sessionId', sessionId, {
-    httpOnly: true,
+    httpOnly: false,
     secure: isProd,
     sameSite: isProd ? 'none' : 'lax',
     // maxAge is omitted so this becomes a session cookie

@@ -45,6 +45,25 @@ export interface AlertEvent {
   };
 }
 
+export interface InitialDataEvent {
+  event_type: typeof WEBSOCKET_EVENTS.INITIAL_DATA;
+  data: {
+    totalDashboards: number;
+    connectedAt: string;
+    connections: Array<{
+      id: number;
+      connectedAt: string;
+      ip?: string;
+      userAgent?: string;
+      user?: string;
+    }>;
+    stats: AnalyticsSummaryDTO;
+    visitorFeed: VisitorEventDTO[];
+    sessions: any[];
+    miniChart: { timestamp: number; count: number }[];
+  };
+}
+
 // WebSocket Client → Server Event DTOs
 export interface RequestDetailedStatsEvent {
   event_type: typeof WEBSOCKET_EVENTS.REQUEST_DETAILED_STATS;
@@ -66,6 +85,7 @@ export type ServerToClientEvent =
   | UserConnectedEvent
   | UserDisconnectedEvent
   | SessionActivityEvent
-  | AlertEvent;
+  | AlertEvent
+  | InitialDataEvent;
 
 export type ClientToServerEvent = RequestDetailedStatsEvent | TrackDashboardActionEvent;

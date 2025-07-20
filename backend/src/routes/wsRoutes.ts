@@ -3,6 +3,8 @@ import { Router as WSRouter } from 'websocket-express';
 import { WEBSOCKET_EVENTS, WEBSOCKET_PATHS } from '@constants/WEBSOCKETS';
 
 import {
+  broadcastAlert,
+  getInitialDashboardData,
   requestDashboardStats,
   requestDetailedStats,
   setupWSController,
@@ -11,6 +13,7 @@ import {
 
 import type { ClientToServerEvent, ServerToClientEvent } from '@custom-types/DTOs/wsEvents.dto';
 import type { JwtPayload } from '@custom-types/JwtPayload';
+import { AlertLevel } from '@custom-types/eventTypes';
 
 import { JwtType, verifyToken } from '@utils/helpers';
 import logger from '@utils/logger';
@@ -75,6 +78,7 @@ async function verifyWsTicket(req, res, logger, wsError) {
     const ws = await res.accept();
     logger.warn.WS_AUTH(`Missing wsTicket. Connection refused. IP: ${req.socket?.remoteAddress}`);
     wsError(ws, 'Missing wsTicket. Connection refused.');
+    broadcastAlert(AlertLevel.WARNING, 'Missing wsTicket. Connection refused.');
     ws.close();
     return { ws: null, wsUser: null };
   }
@@ -91,6 +95,7 @@ async function verifyWsTicket(req, res, logger, wsError) {
       `Invalid or expired wsTicket. Connection refused. Error: ${err}, IP: ${req.socket?.remoteAddress}`,
     );
     wsError(ws, 'Invalid or expired wsTicket. Connection refused.');
+    broadcastAlert(AlertLevel.WARNING, 'Invalid or expired wsTicket. Connection refused.');
     ws.close();
     return { ws: null, wsUser: null };
   }
@@ -102,6 +107,9 @@ wsRouter.ws(WEBSOCKET_PATHS.ANALYTICS, async (req, res) => {
 
   addClientConnection(WEBSOCKET_PATHS.ANALYTICS, ws, req, wsUser);
   const connectedClients = connectionsMap[WEBSOCKET_PATHS.ANALYTICS];
+
+  // Milestone alert for user connect
+  broadcastAlert(AlertLevel.MILESTONE, `User connected: ${ws._user?.email || ws._id}`);
 
   // Send a success message to the client
   wsSuccess(ws as unknown as WebSocket, 'WebSocket connection authenticated.');
@@ -117,6 +125,21 @@ wsRouter.ws(WEBSOCKET_PATHS.ANALYTICS, async (req, res) => {
     userAgent: client._userAgent,
     user: client._user?.email,
   }));
+
+  // Get real initial dashboard data
+  const initialData = await getInitialDashboardData();
+
+  ws.send(
+    JSON.stringify({
+      event_type: WEBSOCKET_EVENTS.INITIAL_DATA,
+      data: {
+        totalDashboards: connectedClients.size,
+        connectedAt: ws._connectedAt,
+        connections: connectionDetails,
+        ...initialData,
+      },
+    } as ServerToClientEvent),
+  );
 
   // Broadcast user_connected to all dashboards
   const userConnectedEvent = {
@@ -149,19 +172,9 @@ wsRouter.ws(WEBSOCKET_PATHS.ANALYTICS, async (req, res) => {
       },
     };
     broadcast(connectedClients, userDisconnectedEvent);
+    // Milestone alert for user disconnect
+    broadcastAlert(AlertLevel.MILESTONE, `User disconnected: ${ws._user?.email || ws._id}`);
   });
-
-  // Send initial state to the dashboard
-  ws.send(
-    JSON.stringify({
-      event_type: WEBSOCKET_EVENTS.USER_CONNECTED,
-      data: {
-        totalDashboards: connectedClients.size,
-        connectedAt: ws._connectedAt,
-        connections: connectionDetails,
-      },
-    } as ServerToClientEvent),
-  );
 });
 
 wsRouter.ws(WEBSOCKET_PATHS.DASHBOARD_USAGE, async (req, res) => {
@@ -169,6 +182,9 @@ wsRouter.ws(WEBSOCKET_PATHS.DASHBOARD_USAGE, async (req, res) => {
   if (!ws) return;
   addClientConnection(WEBSOCKET_PATHS.DASHBOARD_USAGE, ws, req, wsUser);
   const connectedClients = connectionsMap[WEBSOCKET_PATHS.DASHBOARD_USAGE];
+
+  // Milestone alert for user connect
+  broadcastAlert(AlertLevel.MILESTONE, `User connected: ${ws._user?.email || ws._id}`);
 
   // Send a success message to the client
   wsSuccess(ws as unknown as WebSocket, 'WebSocket connection authenticated.');
@@ -227,6 +243,8 @@ wsRouter.ws(WEBSOCKET_PATHS.DASHBOARD_USAGE, async (req, res) => {
       },
     };
     broadcast(connectedClients, userDisconnectedEvent);
+    // Milestone alert for user disconnect
+    broadcastAlert(AlertLevel.MILESTONE, `User disconnected: ${ws._user?.email || ws._id}`);
   });
 });
 

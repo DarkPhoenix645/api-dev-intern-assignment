@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Brain, BarChart, Activity, Users } from "lucide-react";
+import { BarChart, Activity, Users } from "lucide-react";
 import { useAuth } from "./layout";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/form";
 import { motion } from "framer-motion";
 import { AnimatePresence } from "framer-motion";
+import { sendAnalyticsEvent, sendHeartbeat } from "@/lib/analytics";
+import { getCookie } from "@/lib/utils";
 
 export default function Home() {
   const { user, setUser, loading: authLoading } = useAuth(); // Destructure loading from useAuth
@@ -50,15 +52,29 @@ export default function Home() {
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showRegisterConfirmPassword, setShowRegisterConfirmPassword] =
     useState(false);
+  // Add authLevel toggle state
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     document.body.classList.add("landing-scroll-lock");
     document.documentElement.classList.add("landing-scroll-lock");
+    // Send pageview event on mount if logged in
+    if (user) {
+      sendAnalyticsEvent({ type: "pageview", page: "/" });
+    }
+    // Heartbeat every 25 minutes
+    let heartbeatInterval: NodeJS.Timeout | undefined;
+    if (user && getCookie("sessionId")) {
+      heartbeatInterval = setInterval(() => {
+        sendHeartbeat();
+      }, 25 * 60 * 1000);
+    }
     return () => {
       document.body.classList.remove("landing-scroll-lock");
       document.documentElement.classList.remove("landing-scroll-lock");
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
     };
-  }, []);
+  }, [user]);
 
   async function onPasswordLogin(data: any) {
     setLoadingLogin(true);
@@ -141,6 +157,7 @@ export default function Home() {
           name: data.name,
           email: data.email,
           password: data.password,
+          authLevel: isAdmin ? 0 : 1,
         }),
       });
       if (!res.ok) {
@@ -241,16 +258,32 @@ export default function Home() {
             ) : user && typeof user.authLevel !== "undefined" ? (
               <>
                 <Button
+                  variant="outline"
                   size="lg"
-                  className="px-8 py-4 text-lg font-semibold shadow-xl bg-gradient-to-r from-primary to-secondary text-white border-0"
-                  onClick={() => router.push("/example-one")}
+                  className="px-8 py-4 text-lg font-semibold border-primary text-primary bg-transparent hover:bg-primary/10"
+                  onClick={async () => {
+                    await sendAnalyticsEvent({
+                      type: "click",
+                      page: "/",
+                      metadata: { buttonText: "Go to Example Page One" },
+                    });
+                    router.push("/example-one");
+                  }}
                 >
                   Go to Example Page One
                 </Button>
                 <Button
+                  variant="outline"
                   size="lg"
-                  className="px-8 py-4 text-lg font-semibold shadow-xl bg-gradient-to-r from-primary to-secondary text-white border-0"
-                  onClick={() => router.push("/example-two")}
+                  className="px-8 py-4 text-lg font-semibold border-primary text-primary bg-transparent hover:bg-primary/10"
+                  onClick={async () => {
+                    await sendAnalyticsEvent({
+                      type: "click",
+                      page: "/",
+                      metadata: { buttonText: "Go to Example Page Two" },
+                    });
+                    router.push("/example-two");
+                  }}
                 >
                   Go to Example Page Two
                 </Button>
@@ -258,7 +291,14 @@ export default function Home() {
                   <Button
                     size="lg"
                     className="px-8 py-4 text-lg font-semibold shadow-xl bg-gradient-to-r from-primary to-secondary text-white border-0"
-                    onClick={() => router.push("/dashboard")}
+                    onClick={async () => {
+                      await sendAnalyticsEvent({
+                        type: "click",
+                        page: "/",
+                        metadata: { buttonText: "Go to Dashboard" },
+                      });
+                      router.push("/dashboard");
+                    }}
                   >
                     Go to Dashboard
                   </Button>
@@ -676,6 +716,32 @@ export default function Home() {
                         </FormItem>
                       )}
                     />
+                    {/* Remove FormField for 'authLevel' and render button group directly */}
+                    <FormItem>
+                      <FormLabel>Role</FormLabel>
+                      <FormControl>
+                        <div className="flex items-center gap-2 mb-2">
+                          <Button
+                            type="button"
+                            variant={isAdmin ? "outline" : "default"}
+                            size="sm"
+                            className={isAdmin ? "opacity-60" : ""}
+                            onClick={() => setIsAdmin(false)}
+                          >
+                            User
+                          </Button>
+                          <Button
+                            type="button"
+                            variant={!isAdmin ? "outline" : "default"}
+                            size="sm"
+                            className={!isAdmin ? "opacity-60" : ""}
+                            onClick={() => setIsAdmin(true)}
+                          >
+                            Admin
+                          </Button>
+                        </div>
+                      </FormControl>
+                    </FormItem>
                     <Button
                       type="submit"
                       className="w-full"

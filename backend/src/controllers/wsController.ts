@@ -60,6 +60,7 @@ const requestDetailedStats = async (ws: WebSocket, data: any) => {
   if (!result.success) {
     logger.warn.WS_ERROR(`Invalid request_detailed_stats event: ${JSON.stringify(result.error.issues, null, 2)}`);
     wsError(ws, 'Invalid request_detailed_stats event', result.error.issues);
+    broadcastAlert(AlertLevel.WARNING, 'Invalid request_detailed_stats event', result.error.issues);
     return;
   }
   try {
@@ -82,12 +83,14 @@ const requestDetailedStats = async (ws: WebSocket, data: any) => {
       pagesVisited,
     };
     wsSuccess(ws, 'Detailed stats', { stats });
+    broadcastAlert(AlertLevel.MILESTONE, 'Detailed stats', { stats });
     logger.info.WS_MSG(
       `Handled request_detailed_stats: ${JSON.stringify({ filter: result.data.filter, stats }, null, 2)}`,
     );
   } catch (err) {
     logger.warn.WS_ERROR(`Failed to get detailed stats: ${String(err)}`);
     wsError(ws, 'Failed to get detailed stats', { error: String(err) });
+    broadcastAlert(AlertLevel.WARNING, 'Failed to get detailed stats', { error: String(err) });
   }
   logger.info.WS_MSG(`Handled request_detailed_stats: ${JSON.stringify({ filter: result.data.filter }, null, 2)}`);
 };
@@ -97,6 +100,7 @@ const trackDashboardAction = async (ws: WebSocket, data: any) => {
   if (!result.success) {
     logger.warn.WS_ERROR(`Invalid track_dashboard_action event: ${JSON.stringify(result.error.issues, null, 2)}`);
     wsError(ws, 'Invalid track_dashboard_action event', result.error.issues);
+    broadcastAlert(AlertLevel.WARNING, 'Invalid track_dashboard_action event', result.error.issues);
     return;
   }
   try {
@@ -106,6 +110,7 @@ const trackDashboardAction = async (ws: WebSocket, data: any) => {
       timestamp: new Date(),
     });
     wsSuccess(ws, 'Dashboard action tracked', result.data.details);
+    broadcastAlert(AlertLevel.MILESTONE, 'Dashboard action tracked', result.data.details);
     logger.info.WS_MSG(
       `Handled track_dashboard_action: ${JSON.stringify(
         { action: result.data.action, details: result.data.details },
@@ -116,6 +121,7 @@ const trackDashboardAction = async (ws: WebSocket, data: any) => {
   } catch (err) {
     logger.warn.WS_ERROR(`Failed to track dashboard action: ${String(err)}`);
     wsError(ws, 'Failed to track dashboard action', { error: String(err) });
+    broadcastAlert(AlertLevel.WARNING, 'Failed to track dashboard action', { error: String(err) });
   }
   logger.info.WS_MSG(
     `Handled track_dashboard_action: ${JSON.stringify(
@@ -132,6 +138,7 @@ const requestDashboardStats = async (ws: WebSocket, data: any) => {
   if (!result.success) {
     logger.warn.WS_ERROR(`Invalid request_dashboard_stats event: ${JSON.stringify(result.error.issues, null, 2)}`);
     wsError(ws, 'Invalid request_dashboard_stats event', result.error.issues);
+    broadcastAlert(AlertLevel.WARNING, 'Invalid request_dashboard_stats event', result.error.issues);
     return;
   }
 
@@ -153,11 +160,49 @@ const requestDashboardStats = async (ws: WebSocket, data: any) => {
       recentActions,
     };
     wsSuccess(ws, 'Dashboard stats', { stats });
+    broadcastAlert(AlertLevel.MILESTONE, 'Dashboard stats', { stats });
     logger.info.WS_MSG(`Handled request_dashboard_stats: ${JSON.stringify(stats, null, 2)}`);
   } catch (err) {
     logger.warn.WS_ERROR(`Failed to get dashboard stats: ${String(err)}`);
     wsError(ws, 'Failed to get dashboard stats', { error: String(err) });
+    broadcastAlert(AlertLevel.WARNING, 'Failed to get dashboard stats', { error: String(err) });
   }
+};
+
+const getInitialDashboardData = async () => {
+  const totalActive = await Session.countDocuments({ endedAt: { $exists: false } });
+  const totalToday = await VisitorEvent.countDocuments({
+    timestamp: { $gte: new Date(new Date().setHours(0, 0, 0, 0)) },
+  });
+  const eventsToday = await VisitorEvent.find({
+    timestamp: { $gte: new Date(new Date().setHours(0, 0, 0, 0)) },
+  });
+  const pagesVisited: Record<string, number> = {};
+  for (const event of eventsToday) {
+    if (!pagesVisited[event.page]) pagesVisited[event.page] = 0;
+    pagesVisited[event.page]++;
+  }
+
+  const visitorFeed = await VisitorEvent.find({}).sort({ timestamp: -1 }).limit(50).lean();
+  const sessions = await Session.find({ endedAt: { $exists: false } }).lean();
+  const since = new Date(Date.now() - 10 * 60 * 1000);
+  const miniChartEvents = await VisitorEvent.find({ timestamp: { $gte: since } }).lean();
+  const miniChart: { timestamp: number; count: number }[] = [];
+  const minuteMap: Record<number, number> = {};
+  for (const event of miniChartEvents) {
+    const minute = Math.floor(new Date(event.timestamp).getTime() / 60000) * 60000;
+    minuteMap[minute] = (minuteMap[minute] || 0) + 1;
+  }
+  for (const [minute, count] of Object.entries(minuteMap)) {
+    miniChart.push({ timestamp: Number(minute), count });
+  }
+  miniChart.sort((a, b) => a.timestamp - b.timestamp);
+  return {
+    stats: { totalActive, totalToday, pagesVisited },
+    visitorFeed,
+    sessions,
+    miniChart,
+  };
 };
 
 export {
@@ -168,4 +213,5 @@ export {
   requestDetailedStats,
   trackDashboardAction,
   requestDashboardStats,
+  getInitialDashboardData,
 };

@@ -1,5 +1,6 @@
 const WEBSOCKET_EVENTS = {
   // Server → Client Events
+  INITIAL_DATA: 'initial_data',
   VISITOR_UPDATE: 'visitor_update',
   USER_CONNECTED: 'user_connected',
   USER_DISCONNECTED: 'user_disconnected',

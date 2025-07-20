@@ -3,9 +3,31 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Toaster, toast } from "sonner";
+import { useEffect } from "react";
+import { sendAnalyticsEvent, sendHeartbeat } from "@/lib/analytics";
+import { getCookie } from "@/lib/utils";
 
 export default function ExampleOne() {
-  const handleClick = (msg: string) => toast(msg);
+  useEffect(() => {
+    sendAnalyticsEvent({ type: "pageview", page: "/example-one" });
+    let heartbeatInterval: NodeJS.Timeout | undefined;
+    if (getCookie("sessionId")) {
+      heartbeatInterval = setInterval(() => {
+        sendHeartbeat();
+      }, 25 * 60 * 1000);
+    }
+    return () => {
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
+    };
+  }, []);
+  const handleClick = async (msg: string, buttonText: string) => {
+    await sendAnalyticsEvent({
+      type: "click",
+      page: "/example-one",
+      metadata: { buttonText },
+    });
+    toast(msg);
+  };
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-gradient-to-b from-[#090a1a] to-[#1e293b] text-foreground">
       <Card className="max-w-lg w-full mb-8">
@@ -22,7 +44,12 @@ export default function ExampleOne() {
           <Button
             asChild
             className="mb-2 w-full"
-            onClick={() => handleClick("Navigating to Example Page Two")}
+            onClick={() =>
+              handleClick(
+                "Navigating to Example Page Two",
+                "Go to Example Page Two"
+              )
+            }
           >
             <Link href="/example-two">Go to Example Page Two</Link>
           </Button>
@@ -31,13 +58,15 @@ export default function ExampleOne() {
       <div className="flex flex-col gap-4 w-full max-w-lg">
         <Button
           variant="outline"
-          onClick={() => handleClick("Random Action Clicked")}
+          onClick={() => handleClick("Random Action Clicked", "Random Action")}
         >
           Random Action
         </Button>
         <Button
           variant="secondary"
-          onClick={() => handleClick("Another Button Clicked")}
+          onClick={() =>
+            handleClick("Another Button Clicked", "Another Button")
+          }
         >
           Another Button
         </Button>
