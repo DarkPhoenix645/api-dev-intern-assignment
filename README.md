@@ -2,20 +2,6 @@
 
 This project is a full-stack web application featuring a robust authentication system, real-time analytics, and efficient data management. It is built with a modern tech stack, including a Node.js backend and a Next.js frontend.
 
-## Table of Contents
-
-- Project Overview
-- Features
-  - Backend
-  - Frontend
-- Environment Variables
-  - Backend `.env` Example
-  - Frontend `.env` Example
-- Getting Started
-- Project Structure
-
-## Project Overview
-
 The application provides a secure authentication system using JWTs, real-time session analytics, and efficient data storage and archiving. It is designed for extensibility and security, with a focus on developer experience and maintainability.
 
 ## Features
@@ -39,38 +25,21 @@ The application provides a secure authentication system using JWTs, real-time se
       - If no heartbeat or visitor event is received within the cutoff time, a cron job (running every 5 minutes) marks the session as closed.
       - The effective session length is the idle cutoff time plus the cron job interval.
 
-- **Time Series Collections**
-
-  - Visitor events and dashboard actions are stored in time series collections for efficient querying and analytics.
-
-- **Data Archiving**
-
-  - Analytics data older than 6 months is automatically archived to optimize storage and performance.
-
-- **DTO Validation with Zod**
-  - All incoming data for both HTTP and WebSocket endpoints is validated using Zod schemas, ensuring type safety and data integrity.
+- **Time Series Collections**: Visitor Events and Dashboard Actions are stored in time series collections for efficient querying and analytics.
+- **Data Archiving**: Analytics data older than 6 months is automatically archived to optimize storage and performance.
+- **DTO Validation with Zod**: All incoming data for both HTTP and WebSocket endpoints is validated using Zod schemas, ensuring type safety and data integrity.
 
 ### Frontend
 
 - **Authentication Flows**
 
-  - User registration, login, and logout with JWT and refresh token handling.
+  - User registration, login, login with OTP, logout and refresh token handling.
   - Automatic token refresh for seamless user experience.
 
-- **Session Heartbeat**
-
-  - The frontend sends periodic heartbeats to the backend to keep the session active and prevent auto-logout due to inactivity.
-
-- **WebSocket Integration**
-
-  - Authenticated WebSocket connections using WS tickets for secure real-time features.
-
-- **Dashboard and Analytics**
-
-  - Real-time and historical analytics dashboards powered by efficient backend queries.
-
-- **Form Validation**
-  - All forms use Zod-based validation for consistent and reliable user input handling.
+- **Session Heartbeat**: The frontend sends periodic heartbeats to the backend to keep the session active and prevent auto-logout due to inactivity.
+- **WebSocket Integration**: Authenticated WebSocket connections using WS tickets for secure real-time features.
+- **Dashboard and Analytics**: Real-time and historical analytics dashboards powered by efficient backend queries.
+- **Form Validation**: All forms use Zod-based validation for consistent and reliable user input handling.
 
 ## Environment Variables
 
@@ -103,36 +72,63 @@ NEXT_PUBLIC_WS_URL=<your_ws_url>
 
 ## API Documentation (Backend)
 
-### Notes API
-
-- `POST   /api/notes` — Create note
-- `GET    /api/notes` — List/search notes (`?q=searchTerm&tags=tag1,tag2`)
-- `GET    /api/notes/:id` — Get note by ID
-- `PUT    /api/notes/:id` — Update note
-- `DELETE /api/notes/:id` — Delete note
-
-### Bookmarks API
-
-- `POST   /api/bookmarks` — Create bookmark
-- `GET    /api/bookmarks` — List/search bookmarks (`?q=searchTerm&tags=tag1,tag2`)
-- `GET    /api/bookmarks/:id` — Get bookmark by ID
-- `PUT    /api/bookmarks/:id` — Update bookmark
-- `DELETE /api/bookmarks/:id` — Delete bookmark
-
-### Auth API
-
-- `POST   /api/auth/register` — Register
-- `POST   /api/auth/login` — Login (email/password)
-- `POST   /api/auth/gen-otp` — Request OTP
-- `POST   /api/auth/otp-login` — Login with OTP
-- `POST   /api/auth/logout` — Logout
-- `GET    /api/auth/me` — Get current user
-
 ### General
 
 - All endpoints require authentication except `/api/auth/*` and `/api/health`
 - Use JWT cookies for authentication
 - Proper HTTP status codes and error messages
+
+### HTTP Endpoints
+
+#### Auth Endpoints
+
+| Method | Path                     | Description                        |
+| ------ | ------------------------ | ---------------------------------- |
+| POST   | /api/auth/register       | Register a new user                |
+| GET    | /api/auth/me             | Get current user info (auth check) |
+| POST   | /api/auth/login          | Login with email/password          |
+| POST   | /api/auth/logout         | Logout and close session           |
+| POST   | /api/auth/gen-otp        | Generate OTP for login             |
+| POST   | /api/auth/login-otp      | Login using OTP                    |
+| POST   | /api/auth/gen-reset-otp  | Generate OTP for password reset    |
+| POST   | /api/auth/reset-password | Reset password using OTP           |
+| POST   | /api/auth/refresh        | Refresh JWT using refresh token    |
+| POST   | /api/auth/gen-ws-ticket  | Generate WebSocket ticket          |
+| POST   | /api/heartbeat           | Send session heartbeat             |
+
+#### Visitor Analytics
+
+| Method | Path                    | Description           |
+| ------ | ----------------------- | --------------------- |
+| POST   | /api/events             | Post a visitor event  |
+| GET    | /api/analytics/summary  | Get analytics summary |
+| GET    | /api/analytics/sessions | Get session analytics |
+
+### WebSocket API
+
+#### WebSocket Paths
+
+| Path                | Description                       |
+| ------------------- | --------------------------------- |
+| /ws/analytics       | Analytics real-time updates       |
+| /ws/dashboard-usage | Dashboard usage real-time updates |
+
+#### WebSocket Events
+
+**Server → Client Events**
+
+- `initial_data`: Initial data sent on connection
+- `visitor_update`: Real-time visitor analytics update
+- `user_connected`: Notification when a user connects
+- `user_disconnected`: Notification when a user disconnects
+- `session_activity`: Session activity update
+- `alert`: General alerts
+
+**Client → Server Events**
+
+- `request_detailed_stats`: Request detailed analytics stats
+- `track_dashboard_action`: Track a dashboard action
+- `request_dashboard_stats`: Request dashboard stats
 
 ## Folder Structure
 
