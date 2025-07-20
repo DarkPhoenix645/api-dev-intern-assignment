@@ -10,12 +10,12 @@ const ROUTER_BOOK = {
     RESET_PASSWORD: { method: 'POST', path: '/api/auth/reset-password' },
     REFRESH_TOKEN: { method: 'POST', path: '/api/auth/refresh' },
     GEN_WS_TICKET: { method: 'POST', path: '/api/auth/gen-ws-ticket' },
+    HEARTBEAT: { method: 'POST', path: '/api/heartbeat' },
   },
   VISITOR_ANALYTICS: {
     POST_EVENT: { method: 'POST', path: '/api/events' },
     GET_SUMMARY: { method: 'GET', path: '/api/analytics/summary' },
     GET_SESSIONS: { method: 'GET', path: '/api/analytics/sessions' },
-    HEARTBEAT: { method: 'POST', path: '/api/heartbeat' },
   },
 };
 

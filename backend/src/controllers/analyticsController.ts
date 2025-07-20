@@ -36,9 +36,12 @@ const postVisitorEvent = async (req: RequestWithUserData, res: Response, next: N
       return next(new UserError(validation.error.message));
     }
     const { type, page, timestamp, metadata } = validation.data;
+    let { country } = validation.data;
     const sessionId = req.sessionId;
     const session = req.session as ISession;
-    const country = req.session?.country;
+
+    // Fallback to country defined in the session if not specified in the request
+    country = country ? country : (req.session?.country as string);
     const event = await VisitorEvent.create({
       type,
       page,
@@ -96,18 +99,4 @@ const getAnalyticsSessions = async (req: Request, res: Response, next: NextFunct
   }
 };
 
-const heartbeat = async (req: RequestWithUserData, res: Response, next: NextFunction) => {
-  try {
-    const session = req.session as ISession;
-    if (!session) {
-      return next(new UserError('No active sessions', '401'));
-    }
-    session.lastActive = new Date();
-    await session.save();
-    return successHandler(new SuccessResponse('Heartbeat received', '200'), res);
-  } catch (err) {
-    next(new ServerError('Failed to process heartbeat'));
-  }
-};
-
-export { postVisitorEvent, getAnalyticsSummary, getAnalyticsSessions, heartbeat };
+export { postVisitorEvent, getAnalyticsSummary, getAnalyticsSessions };

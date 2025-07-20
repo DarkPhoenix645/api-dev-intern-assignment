@@ -1,12 +1,12 @@
-import WEBSOCKET_EVENTS from '@constants/WEBSOCKET_EVENTS';
+import { WEBSOCKET_EVENTS } from '@constants/WEBSOCKETS';
 
 import type { ServerToClientEvent } from '@custom-types/DTOs/wsEvents.dto';
 import {
+  RequestDashboardStatsEventValidator,
   RequestDetailedStatsEventValidator,
   TrackDashboardActionEventValidator,
 } from '@custom-types/DTOs/wsEventsDTOValidator';
 import { AlertLevel } from '@custom-types/eventTypes';
-import { EventType } from '@custom-types/logger';
 
 import DashboardAction from '@models/DashboardAction';
 import Session from '@models/Session';
@@ -25,7 +25,6 @@ const setupWSController = (broadcastFn: typeof broadcast, clientsSet: Set<any>) 
   connectedClients = clientsSet;
 };
 
-// Broadcast a visitor_update event to all dashboards
 const broadcastVisitorUpdate = async (event: any, stats: any) => {
   if (!broadcast || !connectedClients) return;
   const payload: ServerToClientEvent = {
@@ -36,7 +35,6 @@ const broadcastVisitorUpdate = async (event: any, stats: any) => {
   broadcast(connectedClients, payload);
 };
 
-// Broadcast a session_activity event to all dashboards
 const broadcastSessionActivity = async (session: any) => {
   if (!broadcast || !connectedClients) return;
   const payload: ServerToClientEvent = {
@@ -47,7 +45,6 @@ const broadcastSessionActivity = async (session: any) => {
   broadcast(connectedClients, payload);
 };
 
-// Broadcast an alert event to all dashboards
 const broadcastAlert = (level: AlertLevel, message: string, details?: Record<string, any>) => {
   if (!broadcast || !connectedClients) return;
   const payload: ServerToClientEvent = {
@@ -58,7 +55,6 @@ const broadcastAlert = (level: AlertLevel, message: string, details?: Record<str
   broadcast(connectedClients, payload);
 };
 
-// Handle request_detailed_stats from dashboard client
 const requestDetailedStats = async (ws: WebSocket, data: any) => {
   const result = RequestDetailedStatsEventValidator.safeParse(data);
   if (!result.success) {
@@ -96,7 +92,6 @@ const requestDetailedStats = async (ws: WebSocket, data: any) => {
   logger.info.WS_MSG(`Handled request_detailed_stats: ${JSON.stringify({ filter: result.data.filter }, null, 2)}`);
 };
 
-// Handle track_dashboard_action from dashboard client
 const trackDashboardAction = async (ws: WebSocket, data: any) => {
   const result = TrackDashboardActionEventValidator.safeParse(data);
   if (!result.success) {
@@ -131,6 +126,40 @@ const trackDashboardAction = async (ws: WebSocket, data: any) => {
   );
 };
 
+const requestDashboardStats = async (ws: WebSocket, data: any) => {
+  const result = RequestDashboardStatsEventValidator.safeParse(data);
+
+  if (!result.success) {
+    logger.warn.WS_ERROR(`Invalid request_dashboard_stats event: ${JSON.stringify(result.error.issues, null, 2)}`);
+    wsError(ws, 'Invalid request_dashboard_stats event', result.error.issues);
+    return;
+  }
+
+  try {
+    // Aggregate dashboard actions
+    const totalActions = await DashboardAction.countDocuments();
+    const actionsByTypeAgg = await DashboardAction.aggregate([{ $group: { _id: '$action', count: { $sum: 1 } } }]);
+    const actionsByType: Record<string, number> = {};
+    actionsByTypeAgg.forEach((row) => {
+      actionsByType[row._id] = row.count;
+    });
+    const recentActionsRaw = await DashboardAction.find({}).sort({ timestamp: -1 }).limit(10).lean();
+    // Remove _id and __v fields from each action
+    const recentActions = recentActionsRaw.map(({ _id, __v, ...rest }) => rest);
+
+    const stats = {
+      totalActions,
+      actionsByType,
+      recentActions,
+    };
+    wsSuccess(ws, 'Dashboard stats', { stats });
+    logger.info.WS_MSG(`Handled request_dashboard_stats: ${JSON.stringify(stats, null, 2)}`);
+  } catch (err) {
+    logger.warn.WS_ERROR(`Failed to get dashboard stats: ${String(err)}`);
+    wsError(ws, 'Failed to get dashboard stats', { error: String(err) });
+  }
+};
+
 export {
   setupWSController,
   broadcastVisitorUpdate,
@@ -138,4 +167,5 @@ export {
   broadcastAlert,
   requestDetailedStats,
   trackDashboardAction,
+  requestDashboardStats,
 };

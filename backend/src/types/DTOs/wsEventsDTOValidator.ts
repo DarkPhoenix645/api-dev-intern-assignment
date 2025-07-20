@@ -1,9 +1,11 @@
 import z from 'zod';
+
+import { WEBSOCKET_EVENTS } from '@constants/WEBSOCKETS';
+
 import {
-  VisitorEventDTOValidator,
   AnalyticsSummaryDTOValidator,
+  VisitorEventDTOValidator,
 } from '@custom-types/DTOs/visitorAnalyticsDTOValidator';
-import WEBSOCKET_EVENTS from '@constants/WEBSOCKET_EVENTS';
 
 export const VisitorUpdateEventValidator = z.object({
   event_type: z.literal(WEBSOCKET_EVENTS.VISITOR_UPDATE),
@@ -61,4 +63,8 @@ export const TrackDashboardActionEventValidator = z.object({
   event_type: z.literal(WEBSOCKET_EVENTS.TRACK_DASHBOARD_ACTION),
   action: z.string(),
   details: z.record(z.string(), z.any()).optional(),
+});
+
+export const RequestDashboardStatsEventValidator = z.object({
+  event_type: z.literal(WEBSOCKET_EVENTS.REQUEST_DASHBOARD_STATS),
 });

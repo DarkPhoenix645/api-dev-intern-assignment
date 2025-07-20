@@ -2,17 +2,13 @@ import express, { Router } from 'express';
 
 import routes from '@constants/ROUTER_BOOK';
 
-import {
-  getAnalyticsSessions,
-  getAnalyticsSummary,
-  heartbeat,
-  postVisitorEvent,
-} from '@controllers/analyticsController';
+import { getAnalyticsSessions, getAnalyticsSummary, postVisitorEvent } from '@controllers/analyticsController';
 import {
   genWSTicket,
   generateOTP,
   generateResetOTP,
   getCurrentUser,
+  heartbeat,
   loginUser,
   logoutUser,
   processOTPLogin,
@@ -40,12 +36,12 @@ router.post(routes.USER_AUTH.RESET_PASSWORD.path, resetPassword);
 router.post(routes.USER_AUTH.REFRESH_TOKEN.path, refreshTokenHandler);
 router.post(routes.USER_AUTH.LOGOUT.path, logoutUser);
 router.get(routes.USER_AUTH.ME.path, requireAuth(AuthLevels.USER), getCurrentUser);
+router.post(routes.USER_AUTH.HEARTBEAT.path, requireAuth(AuthLevels.USER), heartbeat);
 
 // Analytics routes
 router.post(routes.VISITOR_ANALYTICS.POST_EVENT.path, requireAuth(AuthLevels.USER), postVisitorEvent);
 router.get(routes.VISITOR_ANALYTICS.GET_SUMMARY.path, requireAuth(AuthLevels.ADMIN), getAnalyticsSummary);
 router.get(routes.VISITOR_ANALYTICS.GET_SESSIONS.path, requireAuth(AuthLevels.ADMIN), getAnalyticsSessions);
-router.post(routes.VISITOR_ANALYTICS.HEARTBEAT.path, requireAuth(AuthLevels.USER), heartbeat);
 
 router.post(routes.USER_AUTH.GEN_WS_TICKET.path, requireAuth(AuthLevels.ADMIN), genWSTicket);
 

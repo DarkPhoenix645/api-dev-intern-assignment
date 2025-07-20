@@ -1,4 +1,5 @@
-import WEBSOCKET_EVENTS from '@constants/WEBSOCKET_EVENTS';
+import { WEBSOCKET_EVENTS } from '@constants/WEBSOCKETS';
+
 import { AlertLevel } from '@custom-types/eventTypes';
 
 // Utility to send a structured success response over WebSocket

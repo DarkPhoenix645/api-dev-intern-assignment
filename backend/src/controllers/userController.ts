@@ -17,7 +17,7 @@ import SuccessResponse from '@custom-types/successResponses';
 import { RequestWithUserData } from '@middleware/requireAuth';
 import successHandler from '@middleware/successHandler';
 
-import Session from '@models/Session';
+import Session, { ISession } from '@models/Session';
 import User, { IUser } from '@models/User';
 
 import {
@@ -328,6 +328,20 @@ const genWSTicket = async (req: RequestWithUserData, res: Response, next: NextFu
   }
 };
 
+const heartbeat = async (req: RequestWithUserData, res: Response, next: NextFunction) => {
+  try {
+    const session = req.session as ISession;
+    if (!session) {
+      return next(new UserError('No active sessions', '401'));
+    }
+    session.lastActive = new Date();
+    await session.save();
+    return successHandler(new SuccessResponse('Heartbeat received', '200'), res);
+  } catch (err) {
+    next(new ServerError('Failed to process heartbeat'));
+  }
+};
+
 export {
   registerUser,
   loginUser,
@@ -339,4 +353,5 @@ export {
   logoutUser,
   getCurrentUser,
   genWSTicket,
+  heartbeat,
 };

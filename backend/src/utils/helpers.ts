@@ -155,8 +155,8 @@ export {
   verifyToken,
   genSendOTPEmail,
   setCookies,
+  createUserSession,
   JWT_EXPIRES_IN,
   REFRESH_TOKEN_EXPIRES_IN,
   JwtType,
-  createUserSession,
 };

@@ -1,5 +1,6 @@
+import { WEBSOCKET_EVENTS } from '@constants/WEBSOCKETS';
+
 import { AnalyticsSummaryDTO, VisitorEventDTO } from './visitorAnalytics.dto';
-import WEBSOCKET_EVENTS from '@constants/WEBSOCKET_EVENTS';
 
 // WebSocket Server → Client Event DTOs
 export interface VisitorUpdateEvent {

@@ -9,6 +9,12 @@ const WEBSOCKET_EVENTS = {
   // Client → Server Events
   REQUEST_DETAILED_STATS: 'request_detailed_stats',
   TRACK_DASHBOARD_ACTION: 'track_dashboard_action',
+  REQUEST_DASHBOARD_STATS: 'request_dashboard_stats',
 };
 
-export default WEBSOCKET_EVENTS;
+const WEBSOCKET_PATHS = {
+  ANALYTICS: '/ws/analytics',
+  DASHBOARD_USAGE: '/ws/dashboard-usage',
+};
+
+export { WEBSOCKET_EVENTS, WEBSOCKET_PATHS };
