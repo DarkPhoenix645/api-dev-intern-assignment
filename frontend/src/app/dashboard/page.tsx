@@ -607,13 +607,14 @@ export default function DashboardPage() {
                         className="text-left p-2 rounded hover:bg-muted transition flex flex-col gap-1 border border-border"
                         onClick={() => setSessionModal(s)}
                       >
-                        <span className="px-2 py-1 rounded-full bg-gray-100/70 text-gray-700 font-semibold text-xs">
+                        <span className="px-2 py-1 rounded-full bg-gray-100/70 text-gray-700 font-semibold text-xs max-w-max">
                           {s.sessionId}
                         </span>
                         <span
-                          className={`px-2 py-1 rounded-full font-semibold text-xs ${
+                          className={`inline-block px-2 py-1 rounded-full font-semibold text-xs ${
                             PAGE_COLORS[currentPage] || PAGE_COLORS.default
-                          } truncate max-w-[120px] overflow-hidden`}
+                          } truncate max-w-fit overflow-hidden`}
+                          title={currentPage}
                         >
                           {currentPage}
                         </span>

@@ -337,7 +337,7 @@ export default function Home() {
               transition={{ duration: 0.18, ease: "easeInOut" }}
             >
               <motion.div
-                className="bg-card-glass/90 rounded-2xl shadow-2xl w-full max-w-md md:p-10 p-4 flex flex-col gap-6 relative max-w-sm mx-2 border border-border backdrop-blur-2xl"
+                className="bg-card-glass/90 rounded-2xl shadow-2xl w-full max-w-md md:p-10 p-4 flex flex-col gap-6 relative mx-2 border border-border backdrop-blur-2xl"
                 style={{ boxShadow: "0 8px 32px 0 rgba(31, 38, 135, 0.37)" }}
                 onClick={(e) => e.stopPropagation()}
                 initial={{ y: 64, opacity: 0 }}
@@ -573,7 +573,7 @@ export default function Home() {
               transition={{ duration: 0.18, ease: "easeInOut" }}
             >
               <motion.div
-                className="bg-card-glass/90 rounded-2xl shadow-2xl w-full max-w-md md:p-10 p-4 flex flex-col gap-6 relative max-w-sm mx-2 border border-border backdrop-blur-2xl"
+                className="bg-card-glass/90 rounded-2xl shadow-2xl w-full max-w-md md:p-10 p-4 flex flex-col gap-6 relative mx-2 border border-border backdrop-blur-2xl"
                 style={{ boxShadow: "0 8px 32px 0 rgba(31, 38, 135, 0.37)" }}
                 onClick={(e) => e.stopPropagation()}
                 initial={{ y: 64, opacity: 0 }}
